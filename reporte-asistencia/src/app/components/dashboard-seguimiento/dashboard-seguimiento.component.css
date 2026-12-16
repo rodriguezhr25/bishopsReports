@@ -57,8 +57,16 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
   border-bottom: 2px solid #f1f5f9;
   padding-bottom: 20px;
+}
+
+/* El título nunca debe empujar ni solaparse con el badge de fecha */
+.title {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .title h1 {
@@ -72,18 +80,22 @@
 .title h2 {
   margin: 4px 0 0 0;
   font-size: 40px;
+  line-height: 1.1;
   color: #00838f;
   font-weight: 800;
   letter-spacing: -1px;
+  overflow-wrap: anywhere;
 }
 
 .date-badge {
+  flex: 0 0 auto;
   background: #e0f2f1;
   color: #004d40;
   padding: 8px 20px;
   border-radius: 10px;
   font-size: 22px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .top-stats {
@@ -491,6 +503,19 @@
     padding: 16px;
     width: 100%;
     box-sizing: border-box;
+  }
+
+  .title {
+    flex: 1 1 100%;
+  }
+
+  .title h2 {
+    font-size: 28px;
+  }
+
+  .date-badge {
+    max-width: 100%;
+    white-space: normal;
   }
 }
 
