@@ -107,6 +107,26 @@
   margin-top: 4px;
 }
 
+/* Utilidades de las tarjetas de estadísticas (restauradas del diseño original) */
+.stat-box .gray {
+  color: #64748b;
+}
+
+.stat-box .mt {
+  margin-top: 18px;
+}
+
+.stat-box .mt-xl {
+  margin-top: 32px;
+}
+
+.weeks-count {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
 .badge-dif {
   background: #ecfdf5;
   color: #047857;

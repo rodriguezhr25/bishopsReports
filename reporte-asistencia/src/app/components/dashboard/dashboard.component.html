@@ -48,7 +48,10 @@
       </div>
       <div class="stat-box">
         <h4>Promedio Asistencia Trimestre Actual</h4>
-        <div class="num gray">{{ promedioTrimestral }}</div>
+        <div class="num" [class.val-positive]="promedioTrimestral >= reporte.asistencia_trimestre_anterior"
+          [class.val-negative]="promedioTrimestral < reporte.asistencia_trimestre_anterior">
+          {{ promedioTrimestral }}
+        </div>
         <small class="weeks-count">({{ semanasContabilizadas }} semanas contabilizadas)</small>
         <h4 class="mt">Diferencia</h4>
         <div class="num">
