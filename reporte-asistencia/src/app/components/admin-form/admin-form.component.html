@@ -10,84 +10,92 @@
       <div class="form-grid">
         <div class="form-field">
           <label>Fecha Domingo</label>
-          <input type="date" formControlName="fecha">
+          <mat-form-field appearance="outline" class="datepicker-field">
+            <input matInput [matDatepicker]="pickerFecha" [matDatepickerFilter]="soloDomingos"
+              formControlName="fecha" placeholder="Selecciona un domingo">
+            <mat-datepicker-toggle matIconSuffix [for]="pickerFecha"></mat-datepicker-toggle>
+            <mat-datepicker #pickerFecha></mat-datepicker>
+          </mat-form-field>
+          @if (form.get('fecha')?.touched && form.get('fecha')?.hasError('noEsDomingo')) {
+            <small class="field-error">
+              La fecha debe ser un domingo.
+            </small>
+          }
         </div>
 
-        <div class="form-field">
-          <label>Asistencia Hoy</label>
-          <input type="number" formControlName="asistencia_total" readonly class="readonly-input">
-        </div>
-
-        <div class="form-field">
-          <label>Trimestre Anterior</label>
-          <input type="number" formControlName="asistencia_trimestre_anterior">
-        </div>
-
-        <div class="form-field">
-          <label>Semana Pasada</label>
-          <input type="number" formControlName="asistencia_semana_pasada">
-        </div>
-
-        <div class="form-field">
-          <label>Diferencia</label>
-          <input type="number" formControlName="diferencia" readonly class="readonly-input">
-        </div>
-        
-        <div class="form-field checkbox-field">
-          <label>¿Registra Asistencia Esta Semana?</label>
-          <div class="active-toggle">
-            <input type="checkbox" formControlName="es_semana_activa" id="semanaActivaCheck">
-            <label for="semanaActivaCheck">
-              {{ form.get('es_semana_activa')?.value ? 'Semana Activa' : 'Sin Registro / En Blanco (0)' }}
-            </label>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card-section" formArrayName="detalles">
-      <h3>Detalle por Barrio</h3>
-      <div *ngFor="let barrioGroup of detallesFormArray.controls; let i = index" [formGroupName]="i" class="barrio-row">
-        <h4>{{ barrioGroup.get('barrio_nombre')?.value }}</h4>
-        <div class="form-grid">
           <div class="form-field">
             <label>Asistencia Hoy</label>
-            <input type="number" formControlName="asistencia_hoy">
+            <input type="number" formControlName="asistencia_total" readonly class="readonly-input">
           </div>
+
           <div class="form-field">
             <label>Trimestre Anterior</label>
             <input type="number" formControlName="asistencia_trimestre_anterior">
           </div>
-          <div class="form-field">
-            <label>Incremento</label>
-            <input type="number" formControlName="incremento">
-          </div>
-          <div class="form-field">
-            <label>Porcentaje (%)</label>
-            <input type="number" formControlName="porcentaje">
-          </div>
-          <div class="form-field">
-            <label>Promedio</label>
-            <input type="number" formControlName="promedio">
-          </div>
-        </div>
 
-        <div class="checkbox-grid">
-          <label><input type="checkbox" formControlName="diaconos"> Diáconos</label>
-          <label><input type="checkbox" formControlName="maestros"> Maestros</label>
-          <label><input type="checkbox" formControlName="presbiteros"> Presbíteros</label>
-          <label><input type="checkbox" formControlName="act_hhjj"> Act. HHJJ</label>
-          <label><input type="checkbox" formControlName="act_mmjj"> Act. MMJJ</label>
-          <label><input type="checkbox" formControlName="reu_clas_mmjj"> Reu. Clas. MMJJ</label>
+          <div class="form-field">
+            <label>Semana Pasada</label>
+            <input type="number" formControlName="asistencia_semana_pasada">
+          </div>
+
+          <div class="form-field">
+            <label>Diferencia</label>
+            <input type="number" formControlName="diferencia" readonly class="readonly-input">
+          </div>
+
+          <div class="form-field checkbox-field">
+            <label>¿Registra Asistencia Esta Semana?</label>
+            <mat-slide-toggle formControlName="es_semana_activa" id="semanaActivaCheck">
+              {{ form.get('es_semana_activa')?.value ? 'Semana Activa' : 'Sin Registro / En Blanco (0)' }}
+            </mat-slide-toggle>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="actions">
-      <a routerLink="/dashboard" class="btn-cancel">Cancelar</a>
-      <button type="submit" [disabled]="form.invalid || guardando" class="btn-save">
-        {{ guardando ? 'Guardando...' : 'Guardar Registro' }}
-      </button>
-    </div>
-  </form>
-</div>
+      <div class="card-section" formArrayName="detalles">
+        <h3>Detalle por Barrio</h3>
+        @for (barrioGroup of detallesFormArray.controls; track barrioGroup; let i = $index) {
+          <div [formGroupName]="i" class="barrio-row">
+            <h4>{{ barrioGroup.get('barrio_nombre')?.value }}</h4>
+            <div class="form-grid">
+              <div class="form-field">
+                <label>Asistencia Hoy</label>
+                <input type="number" formControlName="asistencia_hoy">
+              </div>
+              <div class="form-field">
+                <label>Trimestre Anterior</label>
+                <input type="number" formControlName="asistencia_trimestre_anterior">
+              </div>
+              <div class="form-field">
+                <label>Incremento</label>
+                <input type="number" formControlName="incremento">
+              </div>
+              <div class="form-field">
+                <label>Porcentaje (%)</label>
+                <input type="number" formControlName="porcentaje">
+              </div>
+              <div class="form-field">
+                <label>Promedio</label>
+                <input type="number" formControlName="promedio">
+              </div>
+            </div>
+            <div class="checkbox-grid">
+              <label><input type="checkbox" formControlName="diaconos"> Diáconos</label>
+              <label><input type="checkbox" formControlName="maestros"> Maestros</label>
+              <label><input type="checkbox" formControlName="presbiteros"> Presbíteros</label>
+              <label><input type="checkbox" formControlName="act_hhjj"> Act. HHJJ</label>
+              <label><input type="checkbox" formControlName="act_mmjj"> Act. MMJJ</label>
+              <label><input type="checkbox" formControlName="reu_clas_mmjj"> Reu. Clas. MMJJ</label>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="actions">
+        <a routerLink="/dashboard" class="btn-cancel">Cancelar</a>
+        <button type="submit" [disabled]="form.invalid || guardando" class="btn-save">
+          {{ guardando ? 'Guardando...' : 'Guardar Registro' }}
+        </button>
+      </div>
+    </form>
+  </div>

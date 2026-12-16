@@ -1,9 +1,13 @@
 .dashboard-container {
+  /* padding (20px x2) incluido dentro del ancho, para que el contenido
+     quede exactamente a 1150px y alineado con las tarjetas del dashboard */
+  max-width: calc(var(--app-max-width, 1150px) + 40px);
+  margin: 0 auto;
   padding: 20px;
-  background-color: #f8fafc;
-  min-height: 100vh;
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  color: #1e293b;
+  background-color: var(--color-bg, #f8fafc);
+  min-height: calc(100vh - var(--navbar-height, 64px));
+  font-family: var(--font-sans, 'Segoe UI', system-ui, sans-serif);
+  color: var(--color-text-body, #1e293b);
   box-sizing: border-box;
 }
 
@@ -30,49 +34,6 @@
   margin: 0;
   color: #0f172a;
   font-size: 1.5rem;
-}
-
-.nav-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.btn-primary,
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background-color 0.2s ease, transform 0.1s ease;
-  border: none;
-  box-sizing: border-box;
-}
-
-.btn-primary {
-  background-color: #00838f;
-  color: #ffffff;
-}
-
-.btn-primary:hover {
-  background-color: #006064;
-  transform: translateY(-1px);
-}
-
-.btn-secondary {
-  background-color: #475569;
-  color: #ffffff;
-}
-
-.btn-secondary:hover {
-  background-color: #334155;
-  transform: translateY(-1px);
 }
 
 .filters-row {
@@ -374,13 +335,12 @@
     font-size: 1.25rem;
   }
 
-  .nav-actions {
-    flex-direction: column;
+  .toolbar-actions {
     width: 100%;
   }
 
-  .nav-actions a,
-  .nav-actions button {
+  .toolbar-actions a,
+  .toolbar-actions button {
     width: 100%;
   }
 

@@ -1,0 +1,11 @@
+.confirm-dialog__mensaje {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text-body, #1e293b);
+}
+
+mat-dialog-actions {
+  gap: 10px;
+  padding-bottom: 8px;
+}

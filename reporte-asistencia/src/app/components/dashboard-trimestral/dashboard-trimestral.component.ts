@@ -1,4 +1,4 @@
-import { Component, OnInit, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { AsistenciaService } from '../../services/asistencia.service';
 import { ReporteTrimestral } from '../../models/asistencia.model';
 import html2canvas from 'html2canvas';
@@ -8,9 +8,11 @@ import { Router } from '@angular/router';
 Chart.register(...registerables);
 
 @Component({
-  selector: 'app-dashboard-trimestral',
-  templateUrl: './dashboard-trimestral.component.html',
-  styleUrls: ['./dashboard-trimestral.component.css']
+    selector: 'app-dashboard-trimestral',
+    templateUrl: './dashboard-trimestral.component.html',
+    styleUrls: ['./dashboard-trimestral.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class DashboardTrimestralComponent implements OnInit {
   @ViewChild('chartEstacaCanvas') chartEstacaCanvas!: ElementRef<HTMLCanvasElement>;
@@ -19,12 +21,12 @@ export class DashboardTrimestralComponent implements OnInit {
   charts: { [key: string]: Chart } = {};
 
   anioSeleccionado: number = new Date().getFullYear();
-  trimestreSeleccionado: number = 4;
+  trimestreSeleccionado: number = this.trimestreActual();
   cargando: boolean = true;
   exportando: boolean = false;
   nombreEstaca: string = '';
 
-  aniosDisponibles: number[] = [2025, 2026, 2027];
+  aniosDisponibles: number[] = [];
   trimestres = [
     { num: 1, label: 'T1 (Ene - Mar)' },
     { num: 2, label: 'T2 (Abr - Jun)' },
@@ -58,8 +60,36 @@ export class DashboardTrimestralComponent implements OnInit {
   const config = await this.asistenciaService.getEstacaConfig();
   this.nombreEstaca = config.nombre_estaca;
 
+  await this.cargarAniosDisponibles();
   await this.cargarReporteTrimestral();
 }
+
+  /** Trimestre (1-4) correspondiente a la fecha actual. */
+  private trimestreActual(fecha: Date = new Date()): number {
+    return Math.floor(fecha.getMonth() / 3) + 1;
+  }
+
+  /**
+   * Construye los años del selector a partir de los registros reales
+   * e incluye siempre el año actual (aunque aún no tenga datos).
+   */
+  private async cargarAniosDisponibles() {
+    const anioActual = new Date().getFullYear();
+    let anios = [anioActual];
+
+    try {
+      const fechas = await this.asistenciaService.getFechasRegistradas();
+      const deDatos = fechas
+        .map(f => Number(f.substring(0, 4)))
+        .filter(anio => Number.isFinite(anio));
+      anios = Array.from(new Set([...deDatos, anioActual]));
+    } catch (e) {
+      console.error('Error al cargar años disponibles:', e);
+    }
+
+    // Más reciente primero
+    this.aniosDisponibles = anios.sort((a, b) => b - a);
+  }
 
   async cargarReporteTrimestral() {
     this.cargando = true;

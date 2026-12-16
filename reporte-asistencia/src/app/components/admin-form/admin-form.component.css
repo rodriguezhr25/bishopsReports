@@ -1,14 +1,14 @@
 :host {
   display: block;
-  background-color: #f8fafc;
-  min-height: 100vh;
+  background-color: var(--color-bg, #f8fafc);
+  min-height: calc(100vh - var(--navbar-height, 64px));
   padding: 28px 16px;
-  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-  color: #1e293b;
+  font-family: var(--font-sans, 'Segoe UI', system-ui, sans-serif);
+  color: var(--color-text-body, #1e293b);
 }
 
 .form-container {
-  max-width: 1080px;
+  max-width: var(--app-max-width, 1150px);
   margin: 0 auto;
 }
 
@@ -16,6 +16,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 24px;
 }
 
@@ -86,6 +88,22 @@
 .readonly-input {
   background-color: #f1f5f9 !important;
   color: #64748b !important;
+}
+
+.form-field input.input-invalid {
+  border-color: #dc2626;
+}
+
+.form-field input.input-invalid:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+}
+
+.field-error {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #dc2626;
 }
 
 .active-toggle {

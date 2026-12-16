@@ -1,12 +1,17 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SeguimientoService } from '../../services/seguimiento.service';
 import { MiembroSeguimiento, UnidadEstaca } from '../../models/seguimiento.model';
 import html2canvas from 'html2canvas';
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { NotificacionService } from '../../shared/notificacion.service';
 
 @Component({
-  selector: 'app-seguimiento',
-  templateUrl: './seguimiento.component.html',
-  styleUrls: ['./seguimiento.component.css']
+    selector: 'app-seguimiento',
+    templateUrl: './seguimiento.component.html',
+    styleUrls: ['./seguimiento.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class SeguimientoComponent implements OnInit {
   barrios: string[] = ['Barrio Anaco', 'Barrio Cantaura', 'Barrio Pariaguán', 'Barrio Tigrito', 'Barrio Tigre'];
@@ -32,7 +37,11 @@ export class SeguimientoComponent implements OnInit {
   unidadesDisponibles: UnidadEstaca[] = [];
   unidadSeleccionadaId: number = 0;
 
-  constructor(private seguimientoService: SeguimientoService) { }
+  constructor(
+    private seguimientoService: SeguimientoService,
+    private dialog: MatDialog,
+    private notificacion: NotificacionService
+  ) { }
 
 
   // Getter útil para mostrar el nombre del barrio en el título de la tarjeta y al exportar imagen
@@ -88,7 +97,7 @@ export class SeguimientoComponent implements OnInit {
 
   async guardarNuevoConverso() {
     if (!this.nuevoMiembro.nombre_completo || !this.nuevoMiembro.anio_nacimiento || !this.nuevoMiembro.fecha_bautismo) {
-      alert('Por favor, completa todos los campos obligatorios.');
+      this.notificacion.error('Por favor, completa todos los campos obligatorios.');
       return;
     }
 
@@ -105,8 +114,9 @@ export class SeguimientoComponent implements OnInit {
       
       await this.cargarMiembros();
       this.cerrarModalNuevo();
+      this.notificacion.exito('Converso registrado.');
     } catch (error) {
-      alert('Error al guardar el nuevo converso.');
+      this.notificacion.error('Error al guardar el nuevo converso.');
     } finally {
       this.guardandoNuevo = false;
     }
@@ -151,7 +161,7 @@ export class SeguimientoComponent implements OnInit {
         await this.seguimientoService.actualizarDatoMiembro(miembro.id, campo, nuevoValor);
       }
     } catch (error) {
-      alert(`Error de conexión al guardar el campo. Por favor, intenta de nuevo.`);
+      this.notificacion.error('Error de conexión al guardar el campo. Por favor, intenta de nuevo.');
     }
   }
 
@@ -213,25 +223,38 @@ async confirmarBaja() {
       // Apagamos el estado de carga ANTES de cerrar el modal
       this.procesandoBaja = false;
       this.cerrarModalBaja();
+      this.notificacion.exito('Converso dado de baja.');
     } catch (error) {
       this.procesandoBaja = false;
-      alert('No se pudo dar de baja al registro. Intenta nuevamente.');
+      this.notificacion.error('No se pudo dar de baja al registro. Intenta nuevamente.');
     }
   }
 
-  // NUEVA FUNCIÓN PARA DAR DE BAJA
+  // Alternativa basada en MatDialog (reemplaza window.confirm).
   async darDeBaja(miembro: MiembroSeguimiento) {
     if (!miembro.id) return;
 
-    const confirmado = confirm(`¿Estás seguro de dar de baja a ${miembro.nombre_completo}? Dejará de mostrarse en el listado y en las estadísticas.`);
+    const ref = this.dialog.open(ConfirmDialogComponent, {
+      width: '420px',
+      data: {
+        titulo: 'Dar de baja al converso',
+        mensaje: `¿Estás seguro de dar de baja a ${miembro.nombre_completo}? Dejará de mostrarse en el listado y en las estadísticas.`,
+        textoConfirmar: 'Dar de baja',
+        textoCancelar: 'Cancelar',
+        peligro: true
+      }
+    });
+
+    const confirmado = await ref.afterClosed().toPromise();
     if (!confirmado) return;
 
     try {
       await this.seguimientoService.darDeBajaMiembro(miembro.id);
       // Lo quitamos de la vista inmediatamente sin necesidad de recargar toda la página
       this.miembros = this.miembros.filter(m => m.id !== miembro.id);
+      this.notificacion.exito('Converso dado de baja.');
     } catch (error) {
-      alert('No se pudo dar de baja al registro. Intenta nuevamente.');
+      this.notificacion.error('No se pudo dar de baja al registro. Intenta nuevamente.');
     }
   }
 
