@@ -90,6 +90,88 @@ export class AsistenciaService implements OnDestroy {
     return data as RegistroDomingo;
   }
 
+  /**
+   * Rango [inicio, fin] del trimestre inmediatamente anterior a (anio, trimestre).
+   */
+  private getRangoTrimestreAnterior(anio: number, trimestre: number): { inicio: string; fin: string } {
+    if (trimestre === 1) {
+      return { inicio: `${anio - 1}-10-01`, fin: `${anio - 1}-12-31` };
+    }
+    const anterior = trimestre - 1;
+    const inicio = anterior === 1 ? `${anio}-01-01`
+      : anterior === 2 ? `${anio}-04-01`
+      : `${anio}-07-01`;
+    const fin = anterior === 1 ? `${anio}-03-31`
+      : anterior === 2 ? `${anio}-06-30`
+      : `${anio}-09-30`;
+    return { inicio, fin };
+  }
+
+  /**
+   * Promedio de asistencia de la estaca en el trimestre anterior, calculado
+   * a partir de los registros reales de ese trimestre. Devuelve 0 si no hay datos.
+   */
+  private async getPromedioTrimestreAnterior(anio: number, trimestre: number): Promise<number> {
+    const { inicio, fin } = this.getRangoTrimestreAnterior(anio, trimestre);
+
+    const { data, error } = await this.supabase
+      .from('registros_domingo')
+      .select('asistencia_total')
+      .gte('fecha', inicio)
+      .lte('fecha', fin)
+      .eq('es_semana_activa', true);
+
+    if (error || !data || data.length === 0) return 0;
+
+    const suma = data.reduce((acc, r) => acc + (r.asistencia_total || 0), 0);
+    return Math.round(suma / data.length);
+  }
+
+  /**
+   * Promedio de asistencia por unidad (unidad_id) en el trimestre anterior,
+   * calculado a partir de los detalles reales de ese trimestre.
+   */
+  private async getPromediosTrimestreAnteriorPorUnidad(
+    anio: number,
+    trimestre: number
+  ): Promise<Map<number, number>> {
+    const { inicio, fin } = this.getRangoTrimestreAnterior(anio, trimestre);
+
+    const { data: registrosPrev, error: errReg } = await this.supabase
+      .from('registros_domingo')
+      .select('id')
+      .gte('fecha', inicio)
+      .lte('fecha', fin)
+      .eq('es_semana_activa', true);
+
+    const resultado = new Map<number, number>();
+    if (errReg || !registrosPrev || registrosPrev.length === 0) return resultado;
+
+    const idsPrev = registrosPrev.map((r: any) => r.id);
+
+    const { data: detallesPrev, error: errDet } = await this.supabase
+      .from('detalle_barrios')
+      .select('unidad_id, asistencia_hoy')
+      .in('registro_domingo_id', idsPrev);
+
+    if (errDet || !detallesPrev || detallesPrev.length === 0) return resultado;
+
+    const porUnidad = new Map<number, { suma: number; count: number }>();
+    detallesPrev.forEach((d: any) => {
+      const actual = porUnidad.get(d.unidad_id) || { suma: 0, count: 0 };
+      porUnidad.set(d.unidad_id, {
+        suma: actual.suma + (d.asistencia_hoy || 0),
+        count: actual.count + 1
+      });
+    });
+
+    porUnidad.forEach((val, unidadId) => {
+      resultado.set(unidadId, Math.round(val.suma / val.count));
+    });
+
+    return resultado;
+  }
+
   // 3. ACTUALIZAR: Reporte Trimestral dinámico por unidad_id
   async getReporteTrimestral(anio: number, trimestre: number): Promise<ReporteTrimestral> {
     let inicio = `${anio}-01-01`;
@@ -127,15 +209,11 @@ export class AsistenciaService implements OnDestroy {
     const sumaAsistenciaEstaca = registros.reduce((acc, r) => acc + (r.asistencia_total || 0), 0);
     const promedioEstaca = Math.round(sumaAsistenciaEstaca / semanasCount);
 
-    const { data: ultimoRegPrevio } = await this.supabase
-      .from('registros_domingo')
-      .select('asistencia_trimestre_anterior')
-      .lt('fecha', inicio)
-      .order('fecha', { ascending: false })
-      .limit(1)
-      .single();
-
-    const trimestreAnteriorEstaca = ultimoRegPrevio?.asistencia_trimestre_anterior || registros[0]?.asistencia_trimestre_anterior || 0;
+    // Promedio real del trimestre anterior (calculado desde sus registros).
+    // Antes se usaba el campo guardado `asistencia_trimestre_anterior`, que puede
+    // venir desfasado respecto al promedio real y producía diferencias erróneas.
+    const trimestreAnteriorEstaca = await this.getPromedioTrimestreAnterior(anio, trimestre);
+    const promediosPrevPorUnidad = await this.getPromediosTrimestreAnteriorPorUnidad(anio, trimestre);
 
     const nombresMeses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
     const mesesMap = new Map<number, { suma: number; count: number }>();
@@ -181,7 +259,11 @@ export class AsistenciaService implements OnDestroy {
       const itemsBarrio = (detalles || []).filter(d => d.unidad_id === u.id);
       const sumaHoy = itemsBarrio.reduce((acc, item) => acc + (item.asistencia_hoy || 0), 0);
       const promHoy = itemsBarrio.length > 0 ? Math.round(sumaHoy / itemsBarrio.length) : 0;
-      const trimAnt = itemsBarrio[0]?.asistencia_trimestre_anterior || 0;
+      // Promedio real del trimestre anterior para esta unidad; si no hay datos,
+      // se conserva el valor guardado como respaldo.
+      const trimAnt = promediosPrevPorUnidad.get(u.id)
+        ?? itemsBarrio[0]?.asistencia_trimestre_anterior
+        ?? 0;
 
       const diaconosCount = itemsBarrio.filter(i => i.diaconos).length;
       const maestrosCount = itemsBarrio.filter(i => i.maestros).length;
