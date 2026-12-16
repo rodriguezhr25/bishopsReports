@@ -1,10 +1,10 @@
 :host {
   display: block;
-  background-color: #f8fafc;
-  min-height: 100vh;
+  background-color: var(--color-bg, #f8fafc);
+  min-height: calc(100vh - var(--navbar-height, 64px));
   padding: 16px;
-  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-  color: #1e293b;
+  font-family: var(--font-sans, 'Segoe UI', system-ui, sans-serif);
+  color: var(--color-text-body, #1e293b);
 }
 
 .dashboard-header {
@@ -14,112 +14,9 @@
   margin-bottom: 24px;
 }
 
-.top-nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  max-width: 1150px;
-  margin: 0 auto 24px auto;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.selector-container {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.selector-container label {
-  font-size: 16px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.selector-container select {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  background-color: #ffffff;
-  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2300838F%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
-  background-size: 12px auto;
-  border: 2px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 8px 36px 8px 12px;
-  font-size: 15px;
-  font-weight: 600;
-  color: #0f172a;
-  cursor: pointer;
-}
-
-.selector-container select:hover { border-color: #00838f; }
-.selector-container select:focus { outline: none; border-color: #00838f; box-shadow: 0 0 0 3px rgba(0, 131, 143, 0.18); }
-
-/* NAVEGACIÓN Y BOTONES */
-.nav-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.btn-export, 
-.btn-secondary, 
-.btn-logout {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  height: 44px !important; 
-  padding: 0 16px !important;
-  white-space: nowrap !important; 
-  flex-shrink: 0 !important; 
-  box-sizing: border-box !important;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background-color 0.2s ease, transform 0.1s ease;
-  border: none;
-}
-
-.btn-export { 
-  background-color: #475569; 
-  color: #ffffff; 
-}
-.btn-export:hover:not(:disabled) { 
-  background-color: #334155; 
-  transform: translateY(-1px); 
-}
-.btn-export:disabled { 
-  opacity: 0.6; 
-  cursor: not-allowed; 
-}
-
-.btn-secondary { 
-  background-color: #00838f; 
-  color: #ffffff; 
-}
-.btn-secondary:hover { 
-  background-color: #006064; 
-  transform: translateY(-1px); 
-}
-
-.btn-logout { 
-  background-color: #fee2e2; 
-  color: #dc2626; 
-  border: 1px solid #fecaca; 
-}
-.btn-logout:hover { 
-  background-color: #fecaca; 
-  transform: translateY(-1px); 
-}
 /* ESTILOS GENERALES Y TARJETAS */
 .empty-card {
-  max-width: 1150px;
+  max-width: var(--app-max-width, 1150px);
   margin: 0 auto;
   background: #ffffff;
   padding: 40px;
@@ -133,7 +30,7 @@
 .empty-card p { color: #64748b; font-size: 16px; }
 
 .dashboard-card {
-  max-width: 1150px;
+  max-width: var(--app-max-width, 1150px);
   margin: 0 auto;
   background: #ffffff;
   padding: 24px;
@@ -314,13 +211,6 @@
 }
 
 @media (max-width: 600px) {
-  .top-nav { flex-direction: column; align-items: stretch; gap: 16px; }
-  .selector-container { width: 100%; justify-content: space-between; }
-  .selector-container select { width: 100%; }
-  
-  .nav-actions { width: 100%; flex-direction: column; gap: 10px; }
-  .nav-actions a, .nav-actions button { width: 100% !important; max-width: 100% !important; flex: none !important; }
-  
   .top-stats { grid-template-columns: 1fr; }
   .columns-grid { grid-template-columns: repeat(2, 1fr); }
   

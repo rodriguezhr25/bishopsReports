@@ -1,28 +1,65 @@
-import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { UntypedFormBuilder, UntypedFormGroup, UntypedFormArray, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AsistenciaService } from '../../services/asistencia.service';
 import { UnidadEstaca } from '../../models/asistencia.model';
+import { NotificacionService } from '../../shared/notificacion.service';
+
+/** Convierte un valor (Date o 'yyyy-mm-dd') en Date local sin desfase horario. */
+export function aFechaLocal(valor: unknown): Date | null {
+  if (!valor) return null;
+  if (valor instanceof Date) return isNaN(valor.getTime()) ? null : valor;
+  const str = String(valor).substring(0, 10);
+  const d = new Date(`${str}T00:00:00`);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/** Formatea un Date a 'yyyy-mm-dd' (zona local). */
+export function aIsoDia(d: Date | null): string {
+  if (!d) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** Valida que la fecha sea un domingo estricto (getDay() === 0). */
+export function domingoValidator(control: AbstractControl): ValidationErrors | null {
+  if (!control.value) return null; // required se encarga del vacío
+  const fecha = aFechaLocal(control.value);
+  if (!fecha) return { fechaInvalida: true };
+  return fecha.getDay() === 0 ? null : { noEsDomingo: true };
+}
+
+/** Filtro de MatDatepicker: solo permite seleccionar domingos. */
+export function soloDomingos(d: Date | null): boolean {
+  return (d || new Date()).getDay() === 0;
+}
 
 @Component({
-  selector: 'app-admin-form',
-  templateUrl: './admin-form.component.html',
-  styleUrls: ['./admin-form.component.css']
+    selector: 'app-admin-form',
+    templateUrl: './admin-form.component.html',
+    styleUrls: ['./admin-form.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class AdminFormComponent implements OnInit {
-  form: FormGroup;
+  form: UntypedFormGroup;
   unidades: UnidadEstaca[] = []; // 👈 Reemplaza barriosPredeterminados
   guardando: boolean = false;
   esEdicion: boolean = false;
+  /** Filtro de MatDatepicker: solo domingos. */
+  readonly soloDomingos = soloDomingos;
 
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private asistenciaService: AsistenciaService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private notificacion: NotificacionService
   ) {
     this.form = this.fb.group({
-      fecha: [this.getFechaHoyLocal(), Validators.required],
+      fecha: [aFechaLocal(this.getFechaHoyLocal()), [Validators.required, domingoValidator]],
       es_semana_activa: [true],
       asistencia_total: [0, [Validators.required, Validators.min(0)]],
       asistencia_trimestre_anterior: [0, Validators.required],
@@ -43,12 +80,13 @@ export class AdminFormComponent implements OnInit {
       fechaInicial = fechaParam.substring(0, 10);
     }
 
-    this.form.patchValue({ fecha: fechaInicial }, { emitEvent: false });
+    this.form.patchValue({ fecha: aFechaLocal(fechaInicial) }, { emitEvent: false });
     await this.cargarRegistroPorFecha(fechaInicial);
 
     this.form.get('fecha')?.valueChanges.subscribe(async (nuevaFecha) => {
-      if (nuevaFecha) {
-        await this.cargarRegistroPorFecha(nuevaFecha.substring(0, 10));
+      const iso = aIsoDia(nuevaFecha instanceof Date ? nuevaFecha : aFechaLocal(nuevaFecha));
+      if (iso) {
+        await this.cargarRegistroPorFecha(iso);
       }
     });
 
@@ -74,8 +112,8 @@ export class AdminFormComponent implements OnInit {
     });
   }
 
-  get detallesFormArray(): FormArray {
-    return this.form.get('detalles') as FormArray;
+  get detallesFormArray(): UntypedFormArray {
+    return this.form.get('detalles') as UntypedFormArray;
   }
 
   getFechaHoyLocal(): string {
@@ -114,7 +152,7 @@ export class AdminFormComponent implements OnInit {
       if (registroExistente) {
         this.esEdicion = true;
         this.form.patchValue({
-          fecha: registroExistente.fecha,
+          fecha: aFechaLocal(registroExistente.fecha),
           es_semana_activa: registroExistente.es_semana_activa ?? true,
           asistencia_total: registroExistente.asistencia_total,
           asistencia_trimestre_anterior: registroExistente.asistencia_trimestre_anterior,
@@ -218,17 +256,28 @@ export class AdminFormComponent implements OnInit {
     }, { emitEvent: false });
   }
 
+  /** true cuando la fecha actual no es domingo (para pintar el error en la plantilla). */
+  get fechaNoEsDomingo(): boolean {
+    const control = this.form.get('fecha');
+    return !!control && control.touched && control.hasError('noEsDomingo');
+  }
+
   async onSubmit() {
+    this.form.get('fecha')?.markAsTouched();
     if (this.form.invalid) return;
+    if (this.form.get('fecha')?.hasError('noEsDomingo')) return;
     this.guardando = true;
 
     try {
       const { detalles, ...registro } = this.form.value;
+      // El datepicker devuelve un Date; Supabase espera 'yyyy-mm-dd' para la columna `fecha`.
+      registro.fecha = aIsoDia(registro.fecha instanceof Date ? registro.fecha : aFechaLocal(registro.fecha));
       await this.asistenciaService.guardarReporteDominical(registro, detalles);
+      this.notificacion.exito('Registro guardado correctamente.');
       this.router.navigate(['/dashboard']);
     } catch (e) {
       console.error('Error al guardar:', e);
-      alert('Error al guardar o actualizar el registro.');
+      this.notificacion.error('Error al guardar o actualizar el registro.');
     } finally {
       this.guardando = false;
     }

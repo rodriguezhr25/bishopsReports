@@ -1,4 +1,4 @@
-import { Component, OnInit, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { AsistenciaService } from '../../services/asistencia.service';
 import { ReporteTrimestral } from '../../models/asistencia.model';
 import html2canvas from 'html2canvas';
@@ -8,9 +8,11 @@ import { Router } from '@angular/router';
 Chart.register(...registerables);
 
 @Component({
-  selector: 'app-dashboard-trimestral',
-  templateUrl: './dashboard-trimestral.component.html',
-  styleUrls: ['./dashboard-trimestral.component.css']
+    selector: 'app-dashboard-trimestral',
+    templateUrl: './dashboard-trimestral.component.html',
+    styleUrls: ['./dashboard-trimestral.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class DashboardTrimestralComponent implements OnInit {
   @ViewChild('chartEstacaCanvas') chartEstacaCanvas!: ElementRef<HTMLCanvasElement>;

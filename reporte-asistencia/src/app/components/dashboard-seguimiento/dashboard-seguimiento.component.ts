@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { SeguimientoService } from '../../services/seguimiento.service';
@@ -6,9 +6,11 @@ import { MiembroSeguimiento, EstadisticaBarrio, EstadisticaEstaca, UnidadEstaca 
 import html2canvas from 'html2canvas';
 
 @Component({
-  selector: 'app-dashboard-seguimiento',
-  templateUrl: './dashboard-seguimiento.component.html',
-  styleUrls: ['./dashboard-seguimiento.component.css']
+    selector: 'app-dashboard-seguimiento',
+    templateUrl: './dashboard-seguimiento.component.html',
+    styleUrls: ['./dashboard-seguimiento.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class DashboardSeguimientoComponent implements OnInit {
   cargando: boolean = true;

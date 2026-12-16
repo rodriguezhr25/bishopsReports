@@ -1,10 +1,10 @@
 :host {
   display: block;
-  background-color: #f8fafc;
-  min-height: 100vh;
+  background-color: var(--color-bg, #f8fafc);
+  min-height: calc(100vh - var(--navbar-height, 64px));
   padding: 16px;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  color: #1e293b;
+  font-family: var(--font-sans, 'Segoe UI', system-ui, sans-serif);
+  color: var(--color-text-body, #1e293b);
 }
 
 .dashboard-header {
@@ -16,85 +16,18 @@
 
 .dashboard-header h2 {
   font-size: 1.5rem;
-  color: #0f172a;
+  color: var(--color-text, #0f172a);
 }
 
 .subtitle-info {
-  color: #64748b;
+  color: var(--color-text-muted, #64748b);
   font-size: 16px;
   font-weight: 600;
   margin: 0;
 }
 
-.top-nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  max-width: 1150px;
-  margin: 0 auto 24px auto;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.nav-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.btn-export,
-.btn-primary,
-.btn-secondary {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  height: 44px !important;
-  padding: 0 16px !important;
-  white-space: nowrap !important;
-  flex-shrink: 0 !important;
-  box-sizing: border-box !important;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background-color 0.2s ease, transform 0.1s ease;
-  border: none;
-}
-
-.btn-export {
-  background-color: #475569;
-  color: #ffffff;
-}
-
-.btn-export:hover {
-  background-color: #334155;
-  transform: translateY(-1px);
-}
-
-.btn-primary {
-  background-color: #00838f; /* Unificado con el dashboard principal */
-  color: #ffffff;
-}
-
-.btn-primary:hover {
-  background-color: #006064;
-  transform: translateY(-1px);
-}
-
-.btn-secondary {
-  background-color: #e2e8f0;
-  color: #334155;
-}
-
-.btn-secondary:hover {
-  background-color: #cbd5e1;
-  transform: translateY(-1px);
-}
-
 .empty-card {
-  max-width: 1150px;
+  max-width: var(--app-max-width, 1150px);
   margin: 0 auto;
   background: #ffffff;
   padding: 40px;
@@ -111,7 +44,7 @@
 }
 
 .dashboard-card {
-  max-width: 1150px;
+  max-width: var(--app-max-width, 1150px);
   margin: 0 auto;
   background: #ffffff;
   padding: 24px;
@@ -544,21 +477,6 @@
 
   .e-hito-box {
     padding: 10px;
-  }
-  .top-nav {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 16px;
-  }
-
-  .nav-actions {
-    width: 100%;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .nav-actions a {
-    width: 100% !important;
   }
 
   .top-stats {

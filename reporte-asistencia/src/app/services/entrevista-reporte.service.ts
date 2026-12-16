@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { environment } from '../../environments/environment';
+import { SupabaseClient } from '@supabase/supabase-js';
+import { SupabaseService } from '../core/supabase.service';
 
 @Injectable({
   providedIn: 'root'
@@ -8,8 +8,8 @@ import { environment } from '../../environments/environment';
 export class EntrevistaReporteService {
   private supabase: SupabaseClient;
 
-  constructor() {
-    this.supabase = createClient(environment.supabaseUrl, environment.supabaseKey);
+  constructor(supabaseService: SupabaseService) {
+    this.supabase = supabaseService.client;
   }
 
   // 1. Obtener catálogo de unidades

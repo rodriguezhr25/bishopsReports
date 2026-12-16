@@ -1,10 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { EntrevistaReporteService } from '../../services/entrevista-reporte.service';
 
 @Component({
-  selector: 'app-entrevista-obispo',
-  templateUrl: './entrevista-obispo.component.html',
-  styleUrls: ['./entrevista-obispo.component.css']
+    selector: 'app-entrevista-obispo',
+    templateUrl: './entrevista-obispo.component.html',
+    styleUrls: ['./entrevista-obispo.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class EntrevistaObispoComponent implements OnInit {
   unidades: any[] = [];

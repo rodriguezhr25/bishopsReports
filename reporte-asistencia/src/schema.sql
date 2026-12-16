@@ -141,6 +141,12 @@ ALTER TABLE seguimiento_miembros ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Permitir todo a usuarios autenticados y publicos" ON estaca_unidades FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Permitir todo a usuarios autenticados y publicos" ON registros_domingo FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Permitir todo a usuarios autenticados y publicos" ON detalle_barrios FOR ALL USING (true) WITH CHECK (true);
+
+-- Borrado de domingos desde el dashboard (idempotente).
+-- detalle_barrios se elimina en cascada por ON DELETE CASCADE (registro_domingo_id).
+DROP POLICY IF EXISTS "Permitir eliminación en registros_domingo" ON public.registros_domingo;
+CREATE POLICY "Permitir eliminación en registros_domingo"
+  ON public.registros_domingo FOR DELETE USING (true);
 CREATE POLICY "Permitir todo a usuarios autenticados y publicos" ON seguimiento_miembros FOR ALL USING (true) WITH CHECK (true);
 
 -- ==========================================

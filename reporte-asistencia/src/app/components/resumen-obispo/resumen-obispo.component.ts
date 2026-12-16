@@ -1,4 +1,4 @@
-import { Component, OnInit, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { EntrevistaReporteService } from '../../services/entrevista-reporte.service';
 import { Chart, registerables } from 'chart.js';
 
@@ -15,9 +15,11 @@ interface ResumenProgramaEstaca {
 }
 
 @Component({
-  selector: 'app-resumen-obispo',
-  templateUrl: './resumen-obispo.component.html',
-  styleUrls: ['./resumen-obispo.component.css']
+    selector: 'app-resumen-obispo',
+    templateUrl: './resumen-obispo.component.html',
+    styleUrls: ['./resumen-obispo.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ResumenObispoComponent implements OnInit {
   @ViewChild('asistenciaCanvas') asistenciaCanvas!: ElementRef<HTMLCanvasElement>;

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { environment } from '../../environments/environment';
+import { SupabaseClient } from '@supabase/supabase-js';
+import { SupabaseService } from '../core/supabase.service';
 import { MiembroSeguimiento, UnidadEstaca } from '../models/seguimiento.model';
 
 @Injectable({
@@ -9,8 +9,8 @@ import { MiembroSeguimiento, UnidadEstaca } from '../models/seguimiento.model';
 export class SeguimientoService {
   private supabase: SupabaseClient;
 
-  constructor() {
-    this.supabase = createClient(environment.supabaseUrl, environment.supabaseKey);
+  constructor(supabaseService: SupabaseService) {
+    this.supabase = supabaseService.client;
   }
 
 // Asegúrate de agregar .eq('activo', true) en tus consultas de lectura actuales:

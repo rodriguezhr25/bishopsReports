@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { environment } from '../../environments/environment';
+import { Injectable, OnDestroy } from '@angular/core';
+import { SupabaseClient, User, Subscription } from '@supabase/supabase-js';
+import { SupabaseService } from '../core/supabase.service';
 import {
   RegistroDomingo,
   DetalleBarrio,
@@ -17,23 +17,35 @@ import { BehaviorSubject } from 'rxjs';
 @Injectable({
   providedIn: 'root'
 })
-export class AsistenciaService {
+export class AsistenciaService implements OnDestroy {
   private supabase: SupabaseClient;
   // Bóveda en memoria que Angular nunca olvidará al navegar
-  private currentUser = new BehaviorSubject<any>(null);
+  private currentUser = new BehaviorSubject<User | null>(null);
   private estacaConfigCache: EstacaConfig | null = null;
+  private authSubscription: Subscription | null = null;
+  /** Promesa de la carga inicial de sesión: el guard la espera para no redirigir de más. */
+  private sesionInicial: Promise<void>;
 
-  constructor() {
-    this.supabase = createClient(environment.supabaseUrl, environment.supabaseKey);
+  constructor(supabaseService: SupabaseService) {
+    this.supabase = supabaseService.client;
 
-    // 1. Al inicializar la app, leemos la sesión de Supabase y la guardamos en la bóveda
-    const session = this.supabase.auth.session();
-    this.currentUser.next(session ? session.user : null);
+    // 1. Al inicializar la app leemos la sesión persistida (API async en supabase-js v2).
+    //    Guardamos la promesa para que el guard espere a que termine (evita el redirect
+    //    a /login tras un refresco duro con sesión válida).
+    this.sesionInicial = this.supabase.auth.getSession().then(({ data }) => {
+      this.currentUser.next(data.session ? data.session.user : null);
+    });
 
-    // 2. Si Supabase hace algo en segundo plano, actualizamos la bóveda
-    this.supabase.auth.onAuthStateChange((_event, session) => {
+    // 2. Supabase v2 devuelve { data: { subscription } }; guardamos la suscripción
+    //    para darnos de baja cuando el servicio se destruya.
+    const { data } = this.supabase.auth.onAuthStateChange((_event, session) => {
       this.currentUser.next(session ? session.user : null);
     });
+    this.authSubscription = data.subscription;
+  }
+
+  ngOnDestroy() {
+    this.authSubscription?.unsubscribe();
   }
 
   // 1. NUEVO MÉTODO: Obtener catálogo de unidades
@@ -212,6 +224,20 @@ export class AsistenciaService {
   }
 
   // 4. ACTUALIZAR: Limpiar campos visuales antes de insertar en detalle_barrios
+  /**
+   * Elimina un registro dominical por su id.
+   * La tabla detalle_barrios tiene ON DELETE CASCADE sobre registro_domingo_id,
+   * por lo que Supabase borra también sus detalles automáticamente.
+   */
+  async eliminarReporteDominical(id: string): Promise<void> {
+    const { error } = await this.supabase
+      .from('registros_domingo')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+  }
+
   async guardarReporteDominical(registro: RegistroDomingo, detalles: DetalleBarrio[]): Promise<boolean> {
     const { data: reg, error: errReg } = await this.supabase
       .from('registros_domingo')
@@ -239,21 +265,23 @@ export class AsistenciaService {
     return true;
   }
 
-  // Ahora el Guard leerá instantáneamente de la bóveda, sin esperar a Supabase
-  async getUsuarioActual(): Promise<any> {
+  // El Guard espera la carga inicial de sesión y luego lee de la bóveda
+  async getUsuarioActual(): Promise<User | null> {
+    await this.sesionInicial;
     return this.currentUser.value;
   }
 
   async login(email: string, password: string) {
-    const { user, session, error } = await this.supabase.auth.signIn({
+    // supabase-js v2: signIn() → signInWithPassword(); el resultado es { data, error }
+    const { data, error } = await this.supabase.auth.signInWithPassword({
       email,
       password
     });
     if (error) throw error;
 
     // Al hacer login, forzamos la actualización de la bóveda
-    this.currentUser.next(user);
-    return { user, session };
+    this.currentUser.next(data.user);
+    return { user: data.user, session: data.session };
   }
 
   async logout() {
