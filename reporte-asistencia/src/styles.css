@@ -23,6 +23,7 @@
   --color-border-soft: #f1f5f9;
 
   --color-success: #16a34a;
+  --color-success-dark: #15803d;
   --color-danger: #dc2626;
   --color-warning: #d97706;
 
@@ -169,6 +170,42 @@ textarea {
 .btn-danger:hover:not(:disabled) {
   background-color: #b91c1c;
   transform: translateY(-1px);
+}
+
+/* Botón Guardar (acción principal de alta/edición): verde success */
+.btn-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-success);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.btn-save:hover:not(:disabled) {
+  background-color: var(--color-success-dark);
+  transform: translateY(-1px);
+}
+
+.btn-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-save:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.24);
 }
 
 /* ------------- Toolbar superior de cada página ------------- */

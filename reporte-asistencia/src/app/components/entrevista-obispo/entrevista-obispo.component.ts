@@ -39,7 +39,8 @@ export class EntrevistaObispoComponent implements OnInit {
   async ngOnInit() {
     this.cargando = true;
     try {
-      this.unidades = await this.entrevistaService.getUnidades();
+      const unidades = await this.entrevistaService.getUnidades();
+      this.unidades = (unidades || []).map((u: any) => ({ ...u, id: Number(u.id) }));
       if (this.unidades.length > 0) {
         this.unidadSeleccionada = this.unidades[0].id;
         await this.cargarMatriz();
@@ -49,6 +50,13 @@ export class EntrevistaObispoComponent implements OnInit {
     } finally {
       this.cargando = false;
     }
+  }
+
+  /** Edad calendario segura: devuelve null si el año de nacimiento no es válido. */
+  private calcularEdad(anioNacimiento: unknown): number | null {
+    const anio = Number(anioNacimiento);
+    if (!Number.isFinite(anio) || anio < 1900 || anio > new Date().getFullYear()) return null;
+    return new Date().getFullYear() - anio;
   }
 
   inicializarMatriz() {
@@ -76,6 +84,9 @@ export class EntrevistaObispoComponent implements OnInit {
   }
 
   async cargarMatriz() {
+    // Normalizar: el <select> puede entregar el id como string en Angular 22.
+    this.unidadSeleccionada = Number(this.unidadSeleccionada);
+    this.anioSeleccionado = Number(this.anioSeleccionado) || this.anioActual;
     if (!this.unidadSeleccionada) return;
     this.cargando = true;
     this.inicializarMatriz();
@@ -86,7 +97,10 @@ export class EntrevistaObispoComponent implements OnInit {
       if (datosGuardados && datosGuardados.length > 0) {
         this.nombreObispo = datosGuardados[0].nombre_obispo || ''; // Tomar el nombre del primer mes registrado
         datosGuardados.forEach((reg: any) => {
-          this.matriz[reg.mes] = { ...this.matriz[reg.mes], ...reg };
+          const mes = Number(reg.mes);
+          if (this.matriz[mes]) {
+            this.matriz[mes] = { ...this.matriz[mes], ...reg, mes };
+          }
         });
       } else {
         this.nombreObispo = '';
@@ -96,11 +110,12 @@ export class EntrevistaObispoComponent implements OnInit {
       const datosAsistencia = await this.entrevistaService.getAsistenciaAutomatica(this.unidadSeleccionada, this.anioSeleccionado);
       const asisPorMes: { [mes: number]: { total: number, count: number } } = {};
 
-      datosAsistencia.forEach((d: any) => {
-        const fecha = new Date(d.registros_domingo.fecha);
+      (datosAsistencia || []).forEach((d: any) => {
+        const fecha = new Date(d.registros_domingo?.fecha);
+        if (isNaN(fecha.getTime())) return;
         const mes = fecha.getUTCMonth() + 1; // 1 a 12
         if (!asisPorMes[mes]) asisPorMes[mes] = { total: 0, count: 0 };
-        asisPorMes[mes].total += d.asistencia_hoy;
+        asisPorMes[mes].total += Number(d.asistencia_hoy) || 0;
         asisPorMes[mes].count += 1;
       });
 
@@ -110,24 +125,25 @@ export class EntrevistaObispoComponent implements OnInit {
         }
       }
 
- // 3. Calcular Item 5 (Retención Conversos) Automático para el mes actual
+      // 3. Calcular Item 5 (Retención Conversos) Automático para el mes actual
       const conversos = await this.entrevistaService.getConversosAutomatico(this.unidadSeleccionada);
-      
+
       let totalesPosiblesGlobal = 0;
       let logradosGlobal = 0;
 
-      conversos.forEach((c: any) => {
-        const edad = new Date().getFullYear() - c.anio_nacimiento;
+      (conversos || []).forEach((c: any) => {
+        const edad = this.calcularEdad(c.anio_nacimiento);
+        if (edad === null) return; // ignora registros con año nulo/inválido (evita NaN)
         const esVaron = c.genero === 'M';
 
         totalesPosiblesGlobal++; if (c.hito_post_bautismal) logradosGlobal++;
-        
+
         if (edad >= 11) { totalesPosiblesGlobal++; if (c.hito_entrevista_templo) logradosGlobal++; }
         if (edad >= 11) { totalesPosiblesGlobal++; if (c.hito_recomendacion) logradosGlobal++; }
         if (esVaron && edad >= 11) { totalesPosiblesGlobal++; if (c.hito_aaronico) logradosGlobal++; }
         if (edad >= 11) { totalesPosiblesGlobal++; if (c.hito_llamamiento) logradosGlobal++; }
         if (esVaron && edad >= 18) { totalesPosiblesGlobal++; if (c.hito_melquisedec) logradosGlobal++; }
-        
+
         totalesPosiblesGlobal++; if (c.hito_nombres_templo) logradosGlobal++;
       });
 
@@ -139,7 +155,7 @@ export class EntrevistaObispoComponent implements OnInit {
       // LÓGICA DE CIERRE (SNAPSHOT):
       // Si estamos viendo el año actual, autocompletamos el mes en curso con el cálculo en vivo.
       // Los meses anteriores mantendrán el valor que trajeron de la base de datos (o 0 si no se guardó).
-      if (this.anioSeleccionado === this.anioActual) {
+      if (this.anioSeleccionado === this.anioActual && this.matriz[this.mesActual]) {
         this.matriz[this.mesActual].conv_seguimiento_pct = pctSeguimiento;
       }
 

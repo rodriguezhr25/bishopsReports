@@ -48,8 +48,29 @@ export class AdminFormComponent implements OnInit {
   unidades: UnidadEstaca[] = []; // 👈 Reemplaza barriosPredeterminados
   guardando: boolean = false;
   esEdicion: boolean = false;
-  /** Filtro de MatDatepicker: solo domingos. */
-  readonly soloDomingos = soloDomingos;
+  /** Filtro de MatDatepicker: solo domingos (y la fecha legada del registro en edición). */
+  readonly soloDomingos = (d: Date | null): boolean => {
+    if (!d) return true;
+    if (d.getDay() === 0) return true;
+    return !!this.fechaLegacy && aIsoDia(d) === this.fechaLegacy;
+  };
+
+  /**
+   * Fecha (yyyy-mm-dd) de un registro ya guardado que no es domingo (datos
+   * legados). Se permite conservarla al editar; cualquier otra fecha no
+   * domingo sigue siendo inválida.
+   */
+  private fechaLegacy: string | null = null;
+
+  /** Valida domingo, salvo que sea la fecha legada del registro en edición. */
+  private validarFechaDomingo = (control: AbstractControl): ValidationErrors | null => {
+    if (!control.value) return null; // Validators.required se encarga del vacío
+    const fecha = aFechaLocal(control.value);
+    if (!fecha) return { fechaInvalida: true };
+    if (fecha.getDay() === 0) return null;
+    if (this.fechaLegacy && aIsoDia(fecha) === this.fechaLegacy) return null;
+    return { noEsDomingo: true };
+  };
 
   constructor(
     private fb: UntypedFormBuilder,
@@ -59,7 +80,9 @@ export class AdminFormComponent implements OnInit {
     private notificacion: NotificacionService
   ) {
     this.form = this.fb.group({
-      fecha: [aFechaLocal(this.getFechaHoyLocal()), [Validators.required, domingoValidator]],
+      // Un registro nuevo debe arrancar en un domingo válido; de lo contrario el
+      // botón Guardar nace deshabilitado (form.invalid = noEsDomingo).
+      fecha: [aFechaLocal(this.getProximoDomingoLocal()), [Validators.required, this.validarFechaDomingo]],
       es_semana_activa: [true],
       asistencia_total: [0, [Validators.required, Validators.min(0)]],
       asistencia_trimestre_anterior: [0, Validators.required],
@@ -75,10 +98,9 @@ export class AdminFormComponent implements OnInit {
     this.inicializarBarrios();
 
     const fechaParam = this.route.snapshot.queryParamMap.get('fecha');
-    let fechaInicial = this.getFechaHoyLocal();
-    if (fechaParam) {
-      fechaInicial = fechaParam.substring(0, 10);
-    }
+    // Sin ?fecha= (nuevo registro) se parte del próximo domingo; con ?fecha= se respeta
+    // el día recibido (p. ej. el domingo seleccionado en el dashboard).
+    const fechaInicial = fechaParam ? fechaParam.substring(0, 10) : this.getProximoDomingoLocal();
 
     this.form.patchValue({ fecha: aFechaLocal(fechaInicial) }, { emitEvent: false });
     await this.cargarRegistroPorFecha(fechaInicial);
@@ -124,6 +146,15 @@ export class AdminFormComponent implements OnInit {
     return `${year}-${month}-${day}`;
   }
 
+  /** Próximo domingo (hoy si es domingo) en formato 'yyyy-mm-dd' local. */
+  getProximoDomingoLocal(): string {
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const diasHastaDomingo = (7 - hoy.getDay()) % 7;
+    hoy.setDate(hoy.getDate() + diasHastaDomingo);
+    return aIsoDia(hoy);
+  }
+
   inicializarBarrios() {
     this.detallesFormArray.clear();
     this.unidades.forEach(unidad => {
@@ -151,6 +182,11 @@ export class AdminFormComponent implements OnInit {
 
       if (registroExistente) {
         this.esEdicion = true;
+        // Si el registro legado tiene una fecha que no es domingo, se conserva
+        // como válida para poder editarlo y guardarlo sin cambiarla.
+        const fechaRegistro = aFechaLocal(registroExistente.fecha);
+        const isoRegistro = aIsoDia(fechaRegistro);
+        this.fechaLegacy = fechaRegistro && fechaRegistro.getDay() !== 0 ? isoRegistro : null;
         this.form.patchValue({
           fecha: aFechaLocal(registroExistente.fecha),
           es_semana_activa: registroExistente.es_semana_activa ?? true,
@@ -188,8 +224,11 @@ export class AdminFormComponent implements OnInit {
         });
       } else {
         this.esEdicion = false;
+        this.fechaLegacy = null;
         await this.cargarSugerenciasRegistroAnterior();
       }
+      // Revalida la fecha tras resolver si el registro es legado o no.
+      this.form.get('fecha')?.updateValueAndValidity({ emitEvent: false });
     } catch (e) {
       console.error('Error al verificar registro existente:', e);
     }

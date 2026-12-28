@@ -84,7 +84,8 @@ export class ResumenObispoComponent implements OnInit {
   async ngOnInit() {
     this.cargando = true;
     try {
-      this.unidades = await this.entrevistaService.getUnidades();
+      const unidades = await this.entrevistaService.getUnidades();
+      this.unidades = (unidades || []).map((u: any) => ({ ...u, id: Number(u.id) }));
       if (this.unidades.length > 0) {
         this.unidadSeleccionada = this.unidades[0].id;
         await this.cargarResumen();
@@ -96,12 +97,22 @@ export class ResumenObispoComponent implements OnInit {
     }
   }
 
+  /** Edad calendario segura: devuelve null si el año de nacimiento no es válido. */
+  private calcularEdad(anioNacimiento: unknown): number | null {
+    const anio = Number(anioNacimiento);
+    if (!Number.isFinite(anio) || anio < 1900 || anio > new Date().getFullYear()) return null;
+    return new Date().getFullYear() - anio;
+  }
+
   cambiarPrograma(prog: ProgramaEducativo) {
     this.programaSeleccionado = prog;
     this.renderizarGraficaPrograma();
   }
 
   async cargarResumen() {
+    // Normalizar: el <select> puede entregar el id como string en Angular 22.
+    this.unidadSeleccionada = Number(this.unidadSeleccionada);
+    this.anioSeleccionado = Number(this.anioSeleccionado) || new Date().getFullYear();
     if (!this.unidadSeleccionada) return;
     this.cargando = true;
     this.limpiarTotales();
@@ -261,8 +272,9 @@ export class ResumenObispoComponent implements OnInit {
 
     // 3. Conversos (Item 5)
     let posibles = 0, logrados = 0;
-    conversos.forEach((c: any) => {
-      const edad = new Date().getFullYear() - c.anio_nacimiento;
+    (conversos || []).forEach((c: any) => {
+      const edad = this.calcularEdad(c.anio_nacimiento);
+      if (edad === null) return; // ignora registros con año nulo/inválido (evita NaN)
       const esVaron = c.genero === 'M';
       posibles++; if (c.hito_post_bautismal) logrados++;
       if (edad >= 11) { posibles++; if (c.hito_entrevista_templo) logrados++; }
