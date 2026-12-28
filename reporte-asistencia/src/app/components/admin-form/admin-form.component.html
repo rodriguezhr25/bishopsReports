@@ -9,10 +9,10 @@
       <h3>Datos Generales de la Estaca</h3>
       <div class="form-grid">
         <div class="form-field">
-          <label>Fecha Domingo</label>
-          <mat-form-field appearance="outline" class="datepicker-field">
-            <input matInput [matDatepicker]="pickerFecha" [matDatepickerFilter]="soloDomingos"
-              formControlName="fecha" placeholder="Selecciona un domingo">
+          <label for="fechaDomingo">Fecha Domingo</label>
+          <mat-form-field appearance="outline" class="datepicker-field" subscriptSizing="dynamic">
+            <input matInput id="fechaDomingo" [matDatepicker]="pickerFecha" [matDatepickerFilter]="soloDomingos"
+              formControlName="fecha" aria-label="Fecha del domingo">
             <mat-datepicker-toggle matIconSuffix [for]="pickerFecha"></mat-datepicker-toggle>
             <mat-datepicker #pickerFecha></mat-datepicker>
           </mat-form-field>

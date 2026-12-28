@@ -13,7 +13,7 @@
         <label>Barrio / Rama:</label>
         <select [(ngModel)]="unidadSeleccionada" (change)="cargarResumen()">
           @for (u of unidades; track u) {
-            <option [value]="u.id">{{ u.nombre }}</option>
+            <option [ngValue]="u.id">{{ u.nombre }}</option>
           }
         </select>
       </div>

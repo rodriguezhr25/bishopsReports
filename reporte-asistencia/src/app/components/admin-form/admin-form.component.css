@@ -50,6 +50,78 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 16px;
+  /* Alinea input nativo, MatDatepicker y MatSlideToggle por su base */
+  align-items: end;
+}
+
+/* ------------------------------------------------------------------
+   Fecha (MatDatepicker): mismo alto, radio y borde que los inputs
+   nativos del formulario (44px efectivos, borde #cbd5e1, radio 8px).
+   Material 22 fija .mdc-text-field--outlined { height: 56px }, por lo
+   que la altura se sobrescribe en el wrapper outlined; los tokens solo
+   controlan el infix y la etiqueta flotante.
+   ------------------------------------------------------------------ */
+.datepicker-field {
+  width: 100%;
+  --mat-form-field-container-height: 40px;
+  --mat-form-field-container-vertical-padding: 8px;
+  --mat-form-field-outlined-container-shape: 8px;
+  --mat-form-field-outlined-outline-width: 2px;
+  --mat-form-field-outlined-outline-color: #cbd5e1;
+  --mat-form-field-outlined-hover-outline-color: #94a3b8;
+  --mat-form-field-outlined-focus-outline-color: #00838f;
+  --mat-form-field-outlined-input-text-color: #0f172a;
+  --mat-form-field-outlined-label-text-color: #64748b;
+  --mat-form-field-container-text-size: 15px;
+  --mat-form-field-container-text-weight: 600;
+  /* Misma tipografía que los inputs nativos (.form-field input) */
+  --mat-form-field-container-text-font: var(--font-sans);
+}
+
+.datepicker-field ::ng-deep .mdc-text-field--outlined {
+  height: 44px;
+}
+
+.datepicker-field ::ng-deep .mat-mdc-form-field-flex {
+  height: 44px;
+  align-items: center;
+}
+
+.datepicker-field ::ng-deep .mat-mdc-form-field-infix {
+  padding-top: 0;
+  padding-bottom: 0;
+  min-height: 0;
+}
+
+/* El input interno hereda el padding/borde nativos; solo lo centramos
+   verticalmente y le damos la misma tipografía y alto de línea que a los
+   inputs de al lado para que el texto quede a la misma altura de base. */
+.datepicker-field ::ng-deep .mat-mdc-input-element {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* El placeholder de Material no debe verse: la fecha siempre tiene valor */
+.datepicker-field ::ng-deep .mat-mdc-form-field-icon-suffix {
+  padding: 0 4px 0 0;
+}
+
+.datepicker-field ::ng-deep .mat-datepicker-toggle {
+  color: #64748b;
+}
+
+/* Sin espacio reservado para errores/hints: el error se pinta debajo con .field-error
+   (además del subscriptSizing="dynamic" del mat-form-field) */
+.datepicker-field ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+  display: none !important;
 }
 
 .form-field {
@@ -79,7 +151,9 @@
   background-color: #ffffff;
 }
 
-.form-field input:focus {
+/* Solo inputs nativos: el input interno de MatDatepicker no debe recibir borde/sombra extra */
+.form-field > input:focus,
+.form-field > input:focus-visible {
   outline: none;
   border-color: #00838f;
   box-shadow: 0 0 0 3px rgba(0, 131, 143, 0.15);
@@ -174,27 +248,7 @@
   margin-top: 10px;
 }
 
-.btn-save {
-  background-color: #00838f; /* Unificado con los demás botones de acción principal */
-  color: #ffffff;
-  border: none;
-  padding: 10px 24px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.1s ease;
-}
-
-.btn-save:hover:not(:disabled) {
-  background-color: #006064;
-  transform: translateY(-1px);
-}
-
-.btn-save:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+/* .btn-save vive en styles.css (botón compartido, verde success #16a34a) */
 
 .btn-cancel {
   background-color: #e2e8f0;
